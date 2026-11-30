@@ -16,6 +16,8 @@ It is tested on format versions 63, 64 and 66, from LTQ ion traps through
 Orbitrap Astral and TSQ Altis (see [Known issues and gaps](#known-issues-and-gaps)
 and [CORPUS.md](CORPUS.md)).
 
+If OpenTFRaw is useful to you, starring the repo helps other people find it.
+
 Documentation: [sigilweaver.app/opentfraw/docs](https://sigilweaver.app/opentfraw/docs)
 
 ## Known issues and gaps
