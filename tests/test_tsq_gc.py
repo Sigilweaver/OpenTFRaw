@@ -1,0 +1,43 @@
+"""Public TSQ 8000 Evo v66 pairs from Zenodo 6559101 (see CORPUS.md)."""
+import os
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+import numpy as np
+import opentfraw
+import pytest
+
+
+def test_zenodo_6559101_full_scan_and_timed_srm(tmp_path):
+    directory = os.environ.get("OPENTFRAW_TSQ_GC")
+    if not directory:
+        pytest.skip("set OPENTFRAW_TSQ_GC to the Zenodo directory")
+    with pytest.raises(OSError, match="timed SRM"):
+        opentfraw.RawFile(str(Path(directory) / "211210 A2.raw"))
+    raw = opentfraw.RawFile(str(Path(directory) / "211210 A2_FS.raw"))
+    assert raw.num_scans == 2513
+    assert "Scan #1" in raw.instrument_method_text()
+    first = raw.scan(raw.first_scan)
+    assert first["ms_level"] == 1
+    assert first["precursor_mz"] is None
+    assert first["polarity"] == "+"
+    assert first["scan_mode"] == "centroid"
+    assert first["filter_string"].startswith("+ c EI Full ms [")
+    mz, intensity = raw.peaks(raw.first_scan)
+    assert mz.size == intensity.size == 296
+    assert mz[np.argmax(intensity)] == first["base_peak_mz"]
+    assert np.sum(intensity, dtype=np.float64) == first["total_ion_current"]
+
+    path = tmp_path / "full.mzML"
+    assert raw.to_mzml(str(path)) == 0
+    count = 0
+    for _, spectrum in ET.iterparse(path):
+        if not spectrum.tag.endswith("}spectrum"):
+            continue
+        cv = {v.get("accession"): v.get("value") for v in spectrum.findall("{*}cvParam")}
+        assert cv["MS:1000511"] == "1"
+        assert {"MS:1000130", "MS:1000127"} <= cv.keys()
+        assert int(spectrum.get("defaultArrayLength")) > 0
+        count += 1
+        spectrum.clear()
+    assert count == raw.num_scans
