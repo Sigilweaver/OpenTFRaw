@@ -372,3 +372,40 @@ Q Exactive Plus files through `OPENTFRAW_LOCK_MASS_PLUS_RAW` and
 `OPENTFRAW_SOURCE_CID_PLUS_RAW`; `test_profile_chunks` checks the
 PXD054004 CI fixture. No vendor software, SDK, or vendor output was used
 for these counts.
+
+## Optional TSQ 8000 Evo examples from Zenodo
+
+The [Zenodo 6559101 dataset](https://doi.org/10.5281/zenodo.6559101) includes
+five pairs of v66 GC-MS acquisitions. These files are separate from the
+PRIDE totals above. Download the GC-MS archive
+`_A_LA_liq-GC-MS.output.raw.Zenodo.zip` (SHA-256
+`31909c798360356947223a131a4eb085d110373b5a17f62c8bbe4fc97fbed5b2`).
+Extract the ten RAW files outside this repository. Set
+`OPENTFRAW_TSQ_GC` to the directory containing them and run
+`cargo test -p opentfraw zenodo_6559101`.
+
+In `211210 A2.raw` and `211210 A2_FS.raw`, the pre-scan regions end at
+31,690 and 25,052 bytes respectively. Their embedded compound files have
+UTF-16LE streams named `Text`. The first method specifies timed SRM, the
+second a single scan with start and end masses. Read the sectors in FAT
+order and stop at each directory entry's declared byte length.
+
+The single-field schema between the error log and scan index consists of
+field count 1, type 3 (BoolYesNo), length 0 and a 25-code-unit Pascal
+label, `Scan Has Saturated Peaks:`. The parameter stream holds one 0 or 1
+byte per scan followed by four trailing bytes.
+
+For the five full-scan files the scan index gives cumulative footer offsets
+relative to the data stream. Start at zero or 56 bytes past the preceding
+offset. The interval up to the current offset holds 8n bytes of little-endian
+f32 (m/z, abundance) pairs and n more bytes whose meaning is unresolved.
+The 56-byte footer has a u32 at +48 equal to 8n. The last footer ends at
+the run header. The test checks ascending masses, the indexed base peak
+(mass and abundance) and total current for 12,555 spectra and 4,288,086
+pairs. The five timed methods share the framing but each has seven events.
+They are rejected before exposing MS1 spectra or attempting a FlatV66 read.
+
+Only `211210 A5_FS.raw` and `211210 WT_FS.raw` have nonzero saturation
+bytes. In each, offsets 1934 and 1935 relative to the parameter stream
+are 1. These are zero-based scan positions. All the other flag bytes in
+the five full-scan files are 0. No peak-level annotation is inferred.

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Expose the recorded scan saturation flag as `ScanParams::has_saturated_peaks`
+  and `opentfraw.has_saturated_peaks` in scan extras and mzML. Omit the
+  field when the Boolean is unavailable.
+- Read TSQ 8000 Evo v66 positive EI centroid full scans, including the
+  single-Boolean scan-parameter schema. Timed SRM and unverified methods
+  on this instrument return an explicit unsupported acquisition error.
+
+### Fixed
+
+- Read complete UTF-16LE Text streams from embedded compound methods before
+  falling back to a contiguous text fragment. This recovers the scan settings
+  in TSQ 8000 Evo methods split across sectors.
+
 ## [4.0.0] - 2026-11-27
 
 ### Changed

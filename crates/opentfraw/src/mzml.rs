@@ -201,6 +201,7 @@ pub fn scan_metadata(raw: &RawFileReader, idx: u32) -> Option<ScanMetadata> {
     let params = raw.scan_params(scan_number);
 
     let is_srm = raw.flat_peaks;
+    let gc = raw.scan_format == crate::ScanDataFormat::GcV66;
     let level = if is_srm {
         2
     } else {
@@ -209,12 +210,12 @@ pub fn scan_metadata(raw: &RawFileReader, idx: u32) -> Option<ScanMetadata> {
             .map(ms_level)
             .unwrap_or(1)
     };
-    let polarity = if is_srm {
+    let polarity = if is_srm || gc {
         Some(Polarity::Positive)
     } else {
         event.and_then(|e| e.preamble.polarity())
     };
-    let scan_mode = if is_srm {
+    let scan_mode = if is_srm || gc {
         Some(crate::ScanMode::Centroid)
     } else {
         event.and_then(|e| e.preamble.scan_mode())
@@ -524,7 +525,7 @@ fn resolve_scan_arrays<R: Read + Seek>(
     include_profile: bool,
     event: Option<&ScanEvent>,
 ) -> Result<ScanArrays> {
-    if include_profile && !raw.flat_peaks {
+    if include_profile && raw.scan_format == crate::ScanDataFormat::PacketHeader {
         let packet = raw.read_scan(source, scan_number)?;
         if let Some(profile) = packet.profile {
             let coeffs = event.map(|e| e.coefficients.as_slice()).unwrap_or(&[]);
