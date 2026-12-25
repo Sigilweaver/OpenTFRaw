@@ -542,7 +542,7 @@ pub struct RawFileReader {
     pub num_scans: u32,
     /// Data stream base address (for computing absolute scan offsets).
     pub data_addr: u64,
-    /// True if scan data uses flat-peak format (TSQ/SRM) instead of PacketHeader.
+    /// True for the flat SRM formats. See the scan format for other layouts.
     pub flat_peaks: bool,
     /// Detected scan-data encoding (the format used by [`Self::read_scan_peaks`]).
     pub scan_format: crate::scan_format::ScanDataFormat,
@@ -1080,7 +1080,40 @@ impl RawFileReader {
             } else {
                 None
             };
-            match GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)? {
+            // The GC files in Zenodo 6559101 have a single BoolYesNo
+            // field. The multi-field search would select a later, unrelated
+            // schema whose records cannot fit. Keep the usual count checks.
+            let single = if version == 66
+                && run_header.ntrailer == 0
+                && num_scans > 0
+                && run_header.nparams == num_scans
+                && tail == u64::from(num_scans) + 4
+                && run_header.scan_index_addr <= run_header.scan_params_addr
+            {
+                let distance = run_header.scan_index_addr.saturating_sub(after_error_log);
+                let candidate = crate::gc_v66::saturation_header(
+                    &r.read_bytes(distance.min(4 * 1024 * 1024) as usize)?,
+                );
+                r.seek_to(after_error_log)?;
+                candidate
+            } else {
+                None
+            };
+            if single.is_some() {
+                r.seek_to(run_header.scan_params_addr)?;
+                if r.read_bytes(num_scans as usize)?.iter().any(|&v| v > 1) {
+                    return Err(Error::UnrecognizedScanRecord {
+                        offset: run_header.scan_params_addr,
+                    });
+                }
+            }
+            let header = match single {
+                Some(header) => Some(header),
+                None => {
+                    GenericDataHeader::find_forward(&mut r, scan_distance, expected_record_size)?
+                }
+            };
+            match header {
                 Some(hdr) => {
                     // Records start directly at scan_params_addr - no stream preamble.
                     r.seek_to(run_header.scan_params_addr)?;
@@ -1139,7 +1172,6 @@ impl RawFileReader {
                 .unwrap_or(false);
 
         // Classify scan format and device family.
-        let scan_format = crate::scan_format::ScanDataFormat::detect(version, flat_peaks);
         let first_analyzer = scan_events.first().and_then(|e| e.preamble.analyzer());
 
         // For SRM (flat-peak) files, read the entire pre-scan-data region so that
@@ -1177,6 +1209,29 @@ impl RawFileReader {
         };
         let device_family = detected.family;
         let instrument_model = detected.model;
+        let scan_format = if version == 66
+            && (instrument_model == Some("TSQ 8000 Evo")
+                || matches!(scan_parameters_header.fields.as_slice(), [f] if f.label == crate::gc_v66::SATURATION))
+        {
+            if instrument_model != Some("TSQ 8000 Evo")
+                || run_header.ntrailer != 0
+                || run_header.nsegs != 1
+                || !raw_file_info.preamble.method_file_present
+                || metadata_window.len() > 4 * 1024 * 1024
+            {
+                return Err(Error::UnsupportedOperation("unverified GC acquisition"));
+            }
+            crate::gc_v66::verify_full_scan(
+                &metadata_window,
+                &scan_index,
+                data_addr,
+                run_header.own_addr,
+            )?;
+            crate::ScanDataFormat::GcV66
+        } else {
+            crate::ScanDataFormat::detect(version, flat_peaks)
+        };
+        let flat_peaks = scan_format.is_flat();
 
         // For SRM files: extract Q1 masses, Q3 window pairs, and collision energies
         // from the pre-scan-data header region and/or the scan data records.
@@ -1564,6 +1619,11 @@ impl RawFileReader {
         scan_number: u32,
     ) -> Result<ScanDataPacket> {
         let entry = self.scan_index_entry(scan_number)?;
+        if self.scan_format == crate::ScanDataFormat::GcV66 {
+            return Err(Error::UnsupportedOperation(
+                "GC full scans have no packet header",
+            ));
+        }
         // Both are untrusted u64 values read from the file (a
         // RawFileInfo address and a ScanIndexEntry offset); saturate
         // instead of panicking on overflow for a corrupt combination.
@@ -1633,6 +1693,11 @@ impl RawFileReader {
         scan_number: u32,
     ) -> Result<(Vec<Peak>, PeakCountCheck)> {
         let entry = self.scan_index_entry(scan_number)?;
+        if self.scan_format == crate::ScanDataFormat::GcV66 {
+            return Err(Error::UnsupportedOperation(
+                "GC full scans are not flat SRM",
+            ));
+        }
         let flat = read_flat_peaks_checked(
             source,
             self.data_addr,
@@ -1683,7 +1748,23 @@ impl RawFileReader {
         scan_number: u32,
     ) -> Result<Vec<Peak>> {
         let entry = self.scan_index_entry(scan_number)?;
+        if self.scan_format == crate::ScanDataFormat::GcV66 {
+            return Err(Error::UnsupportedOperation("GC full scans are not SRM"));
+        }
         read_scan_srm_v66(source, self.data_addr, entry.offset, entry.data_size)
+    }
+
+    fn read_gc_peaks<R: Read + Seek>(&self, source: &mut R, scan_number: u32) -> Result<Vec<Peak>> {
+        let entry = self.scan_index_entry(scan_number)?;
+        let idx = (scan_number - self.run_header.sample_info.first_scan_number) as usize;
+        let previous = idx.checked_sub(1).map(|i| self.scan_index[i].offset);
+        let peaks = crate::gc_v66::read_peaks(source, self.data_addr, previous, entry.offset)?;
+        if peaks.is_empty() && entry.total_current > 0.0 {
+            return Err(Error::UnrecognizedScanRecord {
+                offset: entry.offset,
+            });
+        }
+        Ok(peaks)
     }
 
     /// Read a single scan's peaks using whichever decoder matches this file's
@@ -1713,6 +1794,7 @@ impl RawFileReader {
             }
             ScanDataFormat::FlatV63 => self.read_scan_flat(source, scan_number),
             ScanDataFormat::FlatV66 => self.read_scan_srm_v66(source, scan_number),
+            ScanDataFormat::GcV66 => self.read_gc_peaks(source, scan_number),
         }
     }
 
@@ -1745,6 +1827,7 @@ impl RawFileReader {
             }
             ScanDataFormat::FlatV63 => self.read_scan_flat(source, scan_number),
             ScanDataFormat::FlatV66 => self.read_scan_srm_v66(source, scan_number),
+            ScanDataFormat::GcV66 => self.read_gc_peaks(source, scan_number),
         }
     }
 
@@ -1830,6 +1913,13 @@ impl RawFileReader {
         let first = self.run_header.sample_info.first_scan_number;
         let idx = scan_number.checked_sub(first)? as usize;
         let entry = self.scan_index.get(idx)?;
+
+        if self.scan_format == crate::ScanDataFormat::GcV66 {
+            return Some(format!(
+                "+ c EI Full ms [{:.4}-{:.4}]",
+                entry.low_mz, entry.high_mz
+            ));
+        }
 
         // SRM files have no scan events; build the filter string from
         // the pre-loaded Q1 and Q3 window maps.

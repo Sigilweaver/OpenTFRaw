@@ -389,3 +389,18 @@ In `211210 A2.raw` and `211210 A2_FS.raw`, the pre-scan regions end at
 UTF-16LE streams named `Text`. The first method specifies timed SRM, the
 second a single scan with start and end masses. Read the sectors in FAT
 order and stop at each directory entry's declared byte length.
+
+The single-field schema between the error log and scan index consists of
+field count 1, type 3 (BoolYesNo), length 0 and a 25-code-unit Pascal
+label, `Scan Has Saturated Peaks:`. The parameter stream holds one 0 or 1
+byte per scan followed by four trailing bytes.
+
+For the five full-scan files the scan index gives cumulative footer offsets
+relative to the data stream. Start at zero or 56 bytes past the preceding
+offset. The interval up to the current offset holds 8n bytes of little-endian
+f32 (m/z, abundance) pairs and n more bytes whose meaning is unresolved.
+The 56-byte footer has a u32 at +48 equal to 8n. The last footer ends at
+the run header. The test checks ascending masses, the indexed base peak
+(mass and abundance) and total current for 12,555 spectra and 4,288,086
+pairs. The five timed methods share the framing but each has seven events.
+They are rejected before exposing MS1 spectra or attempting a FlatV66 read.
