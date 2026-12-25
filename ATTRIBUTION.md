@@ -70,6 +70,12 @@ Values cross-checked this way:
   and an eV value.
 - Per-centroid descriptor words: the lock-mass bit (Q Exactive Plus files).
 
+The TSQ 8000 Evo method sections in [CORPUS.md](CORPUS.md) can be read
+from the public [Zenodo 6559101 files](https://doi.org/10.5281/zenodo.6559101).
+A separate downstream application compared the mass range, ionization,
+polarity, centroid mode and scan duration with Thermo RawFileReader 8.0.6
+on nine private TSQ 8000 Evo and two ISQ 7610 full-scan files.
+
 ## Rust dependencies
 
 - [roxmltree](https://github.com/RazrFalcon/roxmltree) -- read-only parsing of

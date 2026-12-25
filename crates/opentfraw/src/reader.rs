@@ -1957,31 +1957,20 @@ impl RawFileReader {
 
     /// Attempt to extract the embedded instrument method text from the RAW file.
     ///
-    /// Thermo RAW files embed the acquisition method as a UTF-16LE text or
-    /// XML blob in the metadata region. This method scans the bytes between
-    /// the start of the file and the scan data for the longest contiguous
-    /// block of valid UTF-16LE text (at least 256 characters long) and returns
-    /// it as a `String`.
-    ///
-    /// Returns `Ok(None)` if no suitable text block is found or if the method
-    /// was not embedded (`method_file_present == false`).
-    ///
-    /// Note: This is a best-effort extraction. The result is the raw text
-    /// content; callers may wish to trim or parse it further. The method file
-    /// is a compound file, so a block of text is not always one whole stream:
-    /// it ends early where a stream's sectors are not adjacent, and it can
-    /// run on into the bytes that follow a stream's recorded end.
+    /// Reads the named UTF-16LE Text streams of an embedded compound method
+    /// in directory order, separated by a newline. If no complete set is
+    /// readable, falls back to the longest contiguous UTF-16LE fragment
+    /// (at least 256 characters). That fragment may end at a sector break.
+    /// Returns None when no method is embedded or no text is found.
     ///
     /// # Errors
     ///
     /// An I/O error if the metadata region cannot be read from `source`.
     pub fn instrument_method_text<R: Read + Seek>(&self, source: &mut R) -> Result<Option<String>> {
-        // Scan for the longest valid UTF-16LE text block (min 256 chars = 512 bytes).
-        // Strategy: find aligned 2-byte sequences where every pair decodes to a
-        // printable/whitespace Unicode scalar (U+0020..U+FFFD).
-        Ok(self
-            .method_window(source)?
-            .and_then(|window| extract_utf16le_text(&window, 256)))
+        Ok(self.method_window(source)?.and_then(|window| {
+            crate::instrument_method::method_text(&window)
+                .or_else(|| extract_utf16le_text(&window, 256))
+        }))
     }
 
     /// The metadata region that holds the embedded method file, or `None`
