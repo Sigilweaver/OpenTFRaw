@@ -41,3 +41,31 @@ def test_zenodo_6559101_full_scan_and_timed_srm(tmp_path):
         count += 1
         spectrum.clear()
     assert count == raw.num_scans
+
+
+def test_zenodo_6559101_saturation_in_scan_and_mzml(tmp_path):
+    directory = os.environ.get("OPENTFRAW_TSQ_GC")
+    if not directory:
+        pytest.skip("set OPENTFRAW_TSQ_GC to the Zenodo directory")
+    raw = opentfraw.RawFile(str(Path(directory) / "211210 A5_FS.raw"))
+    key = "opentfraw.has_saturated_peaks"
+    assert key in opentfraw.extra_field_keys()
+    for i in (1933, 1934, 1935, 1936):
+        label = "true" if i in (1934, 1935) else "false"
+        assert raw.scan(raw.first_scan + i)["extra"][key] == label
+    out = tmp_path / "flags.mzML"
+    assert raw.to_mzml(str(out), extra_fields=[key]) == 0
+    flagged = []
+    count = 0
+    for _, spectrum in ET.iterparse(out):
+        if not spectrum.tag.endswith("}spectrum"):
+            continue
+        param = spectrum.find(f"{{*}}userParam[@name='{key}']")
+        assert param is not None
+        assert param.get("value") in ("true", "false")
+        if param.get("value") == "true":
+            flagged.append(int(spectrum.get("index")))
+        count += 1
+        spectrum.clear()
+    assert count == raw.num_scans
+    assert flagged == [1934, 1935]

@@ -83,6 +83,10 @@ to check representative TSQ spectra and retention times across five sample
 groups and peak arrays from 101 scans per ISQ file. The TSQ decoder tests
 use the public scan index and record boundaries as independent checks.
 
+The RawFileReader comparison also covered the saturation flag for each
+scan. The public descriptor and flag bytes described in CORPUS.md supply
+the expected values for the OpenTFRaw tests.
+
 ## Rust dependencies
 
 - [roxmltree](https://github.com/RazrFalcon/roxmltree) -- read-only parsing of

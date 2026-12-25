@@ -404,3 +404,8 @@ the run header. The test checks ascending masses, the indexed base peak
 (mass and abundance) and total current for 12,555 spectra and 4,288,086
 pairs. The five timed methods share the framing but each has seven events.
 They are rejected before exposing MS1 spectra or attempting a FlatV66 read.
+
+Only `211210 A5_FS.raw` and `211210 WT_FS.raw` have nonzero saturation
+bytes. In each, offsets 1934 and 1935 relative to the parameter stream
+are 1. These are zero-based scan positions. All the other flag bytes in
+the five full-scan files are 0. No peak-level annotation is inferred.

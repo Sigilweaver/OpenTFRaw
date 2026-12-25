@@ -41,6 +41,11 @@ fn zenodo_6559101_full_scans_and_timed_srm() {
             .contains("Scan #1"));
         for i in 0..r.num_scans {
             let m = scan_metadata(&r, i).unwrap();
+            let saturated = matches!(name, "211210 A5" | "211210 WT") && matches!(i, 1934 | 1935);
+            assert_eq!(
+                r.scan_params(m.scan_number).unwrap().has_saturated_peaks(),
+                Some(saturated)
+            );
             assert!(m.is_ms1 && m.ms_level == 1 && m.precursor.is_none());
             assert_eq!(m.polarity, Some(Polarity::Positive));
             assert_eq!(m.scan_mode, Some(ScanMode::Centroid));

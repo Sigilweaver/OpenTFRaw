@@ -2270,6 +2270,15 @@ impl<'a> ScanParams<'a> {
         self.0.get_i32("AGC Target:")
     }
 
+    /// Whether the scan parameter explicitly reports saturated peaks.
+    /// Absence of the Boolean is unknown, not a clean scan.
+    pub fn has_saturated_peaks(&self) -> Option<bool> {
+        match self.0.get(crate::gc_v66::SATURATION)? {
+            GenericValue::Bool(value) => Some(*value),
+            _ => None,
+        }
+    }
+
     /// Whether automated gain control (AGC) was active.
     pub fn agc_enabled(&self) -> Option<bool> {
         match self.0.get("AGC:")? {
@@ -2819,6 +2828,20 @@ mod tests {
     #[test]
     fn compute_num_scans_last_before_first_is_zero() {
         assert_eq!(compute_num_scans(10, 3), 0);
+    }
+
+    #[test]
+    fn saturation_requires_a_recorded_boolean() {
+        for (value, expected) in [
+            (GenericValue::Bool(true), Some(true)),
+            (GenericValue::Bool(false), Some(false)),
+            (GenericValue::Int8(1), None),
+        ] {
+            let record = GenericRecord::new(vec![("Scan Has Saturated Peaks:".into(), value)]);
+            assert_eq!(ScanParams(&record).has_saturated_peaks(), expected);
+        }
+        let empty = GenericRecord::new(vec![]);
+        assert_eq!(ScanParams(&empty).has_saturated_peaks(), None);
     }
 
     #[test]
