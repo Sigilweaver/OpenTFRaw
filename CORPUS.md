@@ -387,7 +387,9 @@ Extract the ten RAW files outside this repository. Set
 In `211210 A2.raw` and `211210 A2_FS.raw`, the pre-scan regions end at
 31,690 and 25,052 bytes respectively. Their embedded compound files have
 UTF-16LE streams named `Text`. The first method specifies timed SRM, the
-second a single scan with start and end masses. Read the sectors in FAT
+second a single scan with start and end masses. All five full-scan methods
+state `Use Collision Gas: No`, `Is Q1 RF only: True` and
+`Is Q3 RF only: False`, which is a Q3 full scan. Read the sectors in FAT
 order and stop at each directory entry's declared byte length.
 
 The single-field schema between the error log and scan index consists of
