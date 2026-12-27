@@ -1213,7 +1213,9 @@ impl RawFileReader {
         let device_family = detected.family;
         let instrument_model = detected.model;
         let tsq_gc = instrument_model == Some("TSQ 8000 Evo");
-        let scan_format = if version == 66 && (tsq_gc || verified_gc_params) {
+        // Files with scan events keep the packet-header path. Only files that
+        // would otherwise be read as flat SRM peaks need the GC checks.
+        let scan_format = if version == 66 && flat_peaks && (tsq_gc || verified_gc_params) {
             if !tsq_gc
                 || !verified_gc_params
                 || run_header.nsegs != 1

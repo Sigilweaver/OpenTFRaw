@@ -78,10 +78,12 @@ on nine private TSQ 8000 Evo and two ISQ 7610 full-scan files.
 
 On the same files, the downstream application also compared peak arrays
 and retention times with RawFileReader. Earlier comparisons used
-[ThermoRawFileParser](https://github.com/CompOmics/ThermoRawFileParser)
-to check representative TSQ spectra and retention times across five sample
-groups and peak arrays from 101 scans per ISQ file. The TSQ decoder tests
-use the public scan index and record boundaries as independent checks.
+[ThermoRawFileParser](https://github.com/CompOmics/ThermoRawFileParser),
+which reads files through Thermo's libraries, to check representative TSQ
+spectra and retention times across five sample groups and peak arrays from
+101 scans per ISQ file. OpenTFRaw does not decode ISQ 7610 files. The TSQ
+decoder tests use the public scan index and record boundaries as
+independent checks.
 
 The RawFileReader comparison also covered the saturation flag for each
 scan. The public descriptor and flag bytes described in CORPUS.md supply
