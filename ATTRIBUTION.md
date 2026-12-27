@@ -85,9 +85,8 @@ spectra and retention times across five sample groups and peak arrays from
 decoder tests use the public scan index and record boundaries as
 independent checks.
 
-The RawFileReader comparison also covered the saturation flag for each
-scan. The public descriptor and flag bytes described in CORPUS.md supply
-the expected values for the OpenTFRaw tests.
+The public descriptor and flag bytes described in CORPUS.md supply the
+expected saturation flags for the OpenTFRaw tests.
 
 ## Rust dependencies
 
