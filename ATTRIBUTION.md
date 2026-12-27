@@ -76,8 +76,8 @@ A separate downstream application compared the mass range, ionization,
 polarity, centroid mode and scan duration with Thermo RawFileReader 8.0.6
 on nine private TSQ 8000 Evo and two ISQ 7610 full-scan files.
 
-On the same files, the downstream application also compared peak arrays
-and retention times with RawFileReader. Earlier comparisons used
+On the same files, the downstream application also compared peak arrays,
+retention times and per-scan saturation flags with RawFileReader. Earlier comparisons used
 [ThermoRawFileParser](https://github.com/CompOmics/ThermoRawFileParser),
 which reads files through Thermo's libraries, to check representative TSQ
 spectra and retention times across five sample groups and peak arrays from
