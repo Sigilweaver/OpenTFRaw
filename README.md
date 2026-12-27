@@ -39,6 +39,9 @@ Measured on the public test corpus (291 files from 56 PRIDE datasets).
   EThcD are read only from format version 66 files (no older ETD file is in
   the corpus). Other methods (UVPD, ECD, PQD and so on) decode as unknown,
   and mzML then has no dissociation-method term.
+- **TSQ 8000 Evo (GC-MS):** only positive EI centroid full scans are read.
+  Timed SRM and mixed methods return an unsupported error when the file is
+  opened.
 - **Collision energy unit.** A collision energy has a unit only when the
   file states it. A trailer label states its own: `HCD Energy:` and
   `HCD Energy V:` are normalized collision energy (NCE), `HCD Energy eV:` is
