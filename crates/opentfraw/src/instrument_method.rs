@@ -27,6 +27,38 @@ pub(crate) fn method_xml(window: &[u8]) -> Option<String> {
     documents.next().is_none().then_some(document)
 }
 
+/// TSQ 8000 Evo methods store instrument sections in separate UTF-16LE
+/// streams called "Text". A sector boundary is not a text boundary. Take
+/// the entire set in directory order or none, never a partial method.
+pub(crate) fn method_text(window: &[u8]) -> Option<String> {
+    let file = CompoundFile::find(window)?;
+    let mut result = String::new();
+    let mut remaining = window.len();
+    for (index, stream) in file
+        .streams()
+        .iter()
+        .filter(|s| s.name == "Text")
+        .enumerate()
+    {
+        // Bound repeated mini-stream reads and the total size even if
+        // directory entries alias the same sector chain.
+        if index >= 32 {
+            return None;
+        }
+        let bytes = file.read(stream)?;
+        remaining = remaining.checked_sub(bytes.len())?;
+        let section = utf16le_text(&bytes)?;
+        let section = section.trim_end_matches('\0');
+        if !section.is_empty() {
+            if !result.is_empty() {
+                result.push('\n');
+            }
+            result.push_str(section);
+        }
+    }
+    (!result.trim().is_empty()).then_some(result)
+}
+
 fn utf16le_text(bytes: &[u8]) -> Option<String> {
     if !bytes.len().is_multiple_of(2) {
         return None;
@@ -341,5 +373,72 @@ mod tests {
         };
         assert_eq!(trailer_id(&record, "Scan Event:"), Some(1));
         assert_eq!(trailer_id(&record, "Scan Segment:"), None);
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::*;
+    use crate::test_util::CompoundFileBuilder;
+
+    fn sections(second: &[u8]) -> Vec<u8> {
+        let mut file = CompoundFileBuilder::new(3);
+        file.directory_sector();
+        let text = "a"
+            .repeat(2200)
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>();
+        let first = file.sectors(&text[..512], &[]);
+        let other = file.sectors(&[42; 4096], &[]);
+        let last = file.sectors(&text[512..], &[0x21; 512]);
+        file.link(first[0], last[0]);
+        file.stream("Text", first[0], text.len() as u64);
+        file.stream("Other", other[0], 4096);
+        let id = file.sectors(second, &[]);
+        file.stream("Text", id[0], second.len() as u64);
+        file.build()
+    }
+
+    #[test]
+    fn joins_named_sections_without_slack_or_unrelated_sectors() {
+        let tail = format!("\u{feff}{}\0", "b".repeat(2048));
+        let bytes: Vec<_> = tail.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        assert_eq!(
+            method_text(&sections(&bytes)).unwrap(),
+            format!("{}\n{}", "a".repeat(2200), "b".repeat(2048))
+        );
+    }
+
+    #[test]
+    fn an_incomplete_text_stream_invalidates_the_whole_set() {
+        assert!(method_text(&sections(&[0; 4097])).is_none());
+        let mut invalid = [0; 4096];
+        invalid[1] = 0xd8; // unmatched high surrogate
+        assert!(method_text(&sections(&invalid)).is_none());
+        assert!(method_text(&[0; 4096]).is_none());
+    }
+
+    // Only the embedded compound files are needed, so this also exercises
+    // methods on instruments whose spectra cannot yet be opened.
+    #[test]
+    fn zenodo_6559101_text_sections() {
+        let Some(dir) = std::env::var_os("OPENTFRAW_TSQ_GC") else {
+            return;
+        };
+        for (name, end, timed) in [
+            ("211210 A2.raw", 31690, true),
+            ("211210 A2_FS.raw", 25052, false),
+        ] {
+            let bytes = std::fs::read(std::path::Path::new(&dir).join(name)).unwrap();
+            let text = method_text(&bytes[..end]).expect("read Text streams");
+            assert!(text.contains("Ionization mode:"));
+            assert_eq!(text.contains("Timed Scan Type:"), timed);
+            assert_eq!(text.contains("Scan #1"), !timed);
+            if !timed {
+                assert!(text.contains("Start mass:") && text.contains("End mass:"));
+                assert!(text.chars().count() > 5_000);
+            }
+        }
     }
 }
