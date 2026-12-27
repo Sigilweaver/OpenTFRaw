@@ -262,10 +262,14 @@ impl RawFile {
     /// The frequency-to-m/z coefficients of `scan_number`'s scan event, as the
     /// profile accessors use them. Empty for ITMS / already-m/z-domain scans,
     /// in which case `to_mz_intensity` passes the profile axis through.
-    /// `method` names the caller in the error raised for flat-peak SRM files,
-    /// which store no profile.
+    /// `method` names the caller in the error for formats without profiles.
     fn profile_coefficients(&self, method: &str, scan_number: u32) -> PyResult<Vec<f64>> {
         use ::opentfraw::scan_format::ScanDataFormat;
+        if self.reader.scan_format == ScanDataFormat::GcV66 {
+            return Err(PyValueError::new_err(format!(
+                "{method}() is unavailable for TSQ 8000 Evo full scans. Use peaks() for the stored centroids."
+            )));
+        }
         if self.reader.scan_format != ScanDataFormat::PacketHeader {
             return Err(PyValueError::new_err(format!(
                 "{method}() is only available for PacketHeader files (Orbitrap/ion-trap); \
@@ -662,8 +666,9 @@ impl RawFile {
     /// return `(mz: numpy.float64[:], intensity: numpy.float64[:])`.
     ///
     /// The frequency-domain profile bins are converted to m/z using the scan
-    /// event's calibration coefficients. Returns empty arrays for centroid-only
-    /// scans (no profile stored). If the scan event carries a calibration
+    /// event's calibration coefficients. Requires a PacketHeader file.
+    /// Centroid-only scans in these files return empty arrays.
+    /// If the scan event carries a calibration
     /// layout opentfraw does not recognise, the m/z values are ``NaN`` rather
     /// than unconverted frequencies. This decodes the full profile, so it is
     /// slower than :meth:`peaks`; use it only when the raw profile is needed.
@@ -689,7 +694,8 @@ impl RawFile {
 
     /// Read how the **profile** of `scan_number` is stored: where each chunk
     /// sits on the scan's frequency axis and the m/z correction stored with
-    /// it. Returns ``None`` for scans with no stored profile.
+    /// it. Requires a PacketHeader file. Returns ``None`` for scans
+    /// with no stored profile in these files.
     ///
     /// The dict holds:
     ///

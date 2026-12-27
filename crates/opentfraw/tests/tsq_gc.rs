@@ -97,3 +97,47 @@ fn zenodo_6559101_rejects_bad_windows_events_and_parameter_records() {
     }
     assert!(RawFileReader::open(Cursor::new(&bytes[..params + 1])).is_err());
 }
+
+#[test]
+fn zenodo_6559101_requires_verified_scan_parameters() {
+    let Some(dir) = std::env::var_os("OPENTFRAW_TSQ_GC").map(PathBuf::from) else {
+        return;
+    };
+    let mut bytes = std::fs::read(dir.join("211210 A2_FS.raw")).unwrap();
+    let raw = RawFileReader::open(Cursor::new(&bytes)).unwrap();
+    let run = &raw.run_header;
+    assert_eq!(run.sample_info.error_log_length, 0);
+    let start = run.error_log_addr as usize;
+    let end = run.scan_index_addr as usize;
+    let label: Vec<_> = "Scan Has Saturated Peaks:"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let label_start = start
+        + bytes[start..end]
+            .windows(label.len())
+            .position(|window| window == label)
+            .unwrap();
+
+    // Clear the unrelated multi-field schema. Otherwise the generic search
+    // fails on its record size and hides the missing GC validation.
+    bytes[label_start + label.len()..end].fill(0);
+    RawFileReader::open(Cursor::new(&bytes)).unwrap();
+    let mut missing = bytes.clone();
+    missing[start..end].fill(0);
+    assert!(matches!(
+        RawFileReader::open(Cursor::new(missing)),
+        Err(Error::UnsupportedOperation("unverified GC acquisition"))
+    ));
+
+    // v66 RunHeader: SampleInfo, 13 filenames, two f64s, two defunct
+    // addresses, then ntrailer and nparams. Keep the valid descriptor.
+    let count =
+        run.own_addr as usize + opentfraw::sample_info::SampleInfo::SIZE + 13 * 520 + 2 * 8 + 3 * 4;
+    assert_eq!(bytes[count..count + 4], raw.num_scans.to_le_bytes());
+    bytes[count..count + 4].fill(0);
+    assert!(matches!(
+        RawFileReader::open(Cursor::new(bytes)),
+        Err(Error::UnsupportedOperation("unverified GC acquisition"))
+    ));
+}

@@ -1062,7 +1062,7 @@ impl RawFileReader {
         //     with NO stream preamble - records begin directly at
         //     scan_params_addr. Any bytes after the last record are trailing
         //     padding and can be ignored.
-        let (scan_parameters_header, scan_parameters) = if version >= 64 {
+        let (scan_parameters_header, scan_parameters, verified_gc_params) = if version >= 64 {
             // Search from after the error log entries up to scan_trailer.
             // This skips any scan_index data that may sit in between.
             let scan_distance = run_header.scan_trailer_addr.saturating_sub(after_error_log);
@@ -1099,7 +1099,10 @@ impl RawFileReader {
             } else {
                 None
             };
-            if single.is_some() {
+            // Only this path verifies the GC descriptor, count and Boolean
+            // bytes. Finding a generic schema cannot qualify a GC file.
+            let verified = single.is_some();
+            if verified {
                 r.seek_to(run_header.scan_params_addr)?;
                 if r.read_bytes(num_scans as usize)?.iter().any(|&v| v > 1) {
                     return Err(Error::UnrecognizedScanRecord {
@@ -1122,12 +1125,12 @@ impl RawFileReader {
                     for _ in 0..num_scans {
                         params.push(GenericRecord::read(&mut r, &hdr)?);
                     }
-                    (hdr, params)
+                    (hdr, params, verified)
                 }
-                None => (GenericDataHeader { fields: Vec::new() }, Vec::new()),
+                None => (GenericDataHeader { fields: Vec::new() }, Vec::new(), false),
             }
         } else {
-            (GenericDataHeader { fields: Vec::new() }, Vec::new())
+            (GenericDataHeader { fields: Vec::new() }, Vec::new(), false)
         };
 
         // 11. Instrument status log. A failure does not fail the open, but
@@ -1209,12 +1212,10 @@ impl RawFileReader {
         };
         let device_family = detected.family;
         let instrument_model = detected.model;
-        let scan_format = if version == 66
-            && (instrument_model == Some("TSQ 8000 Evo")
-                || matches!(scan_parameters_header.fields.as_slice(), [f] if f.label == crate::gc_v66::SATURATION))
-        {
-            if instrument_model != Some("TSQ 8000 Evo")
-                || run_header.ntrailer != 0
+        let tsq_gc = instrument_model == Some("TSQ 8000 Evo");
+        let scan_format = if version == 66 && (tsq_gc || verified_gc_params) {
+            if !tsq_gc
+                || !verified_gc_params
                 || run_header.nsegs != 1
                 || !raw_file_info.preamble.method_file_present
                 || metadata_window.len() > 4 * 1024 * 1024

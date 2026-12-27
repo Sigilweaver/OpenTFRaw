@@ -16,6 +16,10 @@ def test_zenodo_6559101_full_scan_and_timed_srm(tmp_path):
         opentfraw.RawFile(str(Path(directory) / "211210 A2.raw"))
     raw = opentfraw.RawFile(str(Path(directory) / "211210 A2_FS.raw"))
     assert raw.num_scans == 2513
+    for read_profile in (raw.profile, raw.profile_chunks):
+        with pytest.raises(ValueError, match="TSQ 8000 Evo full scan") as error:
+            read_profile(raw.first_scan)
+        assert "SRM" not in str(error.value)
     assert "Scan #1" in raw.instrument_method_text()
     first = raw.scan(raw.first_scan)
     assert first["ms_level"] == 1
