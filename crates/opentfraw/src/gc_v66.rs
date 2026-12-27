@@ -66,6 +66,18 @@ fn full_scan_range(text: &str) -> Option<(f64, f64)> {
     {
         return None;
     }
+    // A Q1 or Q3 full scan runs without collision gas, with the other
+    // quadrupole passing all ions (RF only). Product, precursor and neutral
+    // loss scans need both quadrupoles resolving, so they must not reach MS1.
+    let rf_only = |key| match field(key)? {
+        "True" => Some(true),
+        "False" => Some(false),
+        _ => None,
+    };
+    if field("Use Collision Gas")? != "No" || rf_only("Is Q1 RF only")? == rf_only("Is Q3 RF only")?
+    {
+        return None;
+    }
     number("Scan time", "sec")?;
     let low = number("Start mass", "amu")?;
     let high = number("End mass", "amu")?;
@@ -175,7 +187,7 @@ mod tests {
 
     #[test]
     fn only_a_single_unambiguous_full_scan_method() {
-        let text = "Scan #1\rIonization mode: EI\nIon polarity: Positive\nData type: Centroid\nStart mass: 40 amu\nEnd mass: 450 amu\nScan time: 0.3 sec";
+        let text = "Scan #1\rIonization mode: EI\nIon polarity: Positive\nData type: Centroid\nStart mass: 40 amu\nEnd mass: 450 amu\nScan time: 0.3 sec\nUse Collision Gas: No\nIs Q1 RF only: True\nIs Q3 RF only: False";
         assert_eq!(full_scan_range(text), Some((40.0, 450.0)));
         for conflict in [
             "Scan #2",
@@ -185,6 +197,18 @@ mod tests {
             "Start mass: 50 amu",
         ] {
             assert!(full_scan_range(&format!("{text}\n{conflict}")).is_none());
+        }
+        let q1_scan = text
+            .replace("Q1 RF only: True", "Q1 RF only: False")
+            .replace("Q3 RF only: False", "Q3 RF only: True");
+        assert_eq!(full_scan_range(&q1_scan), Some((40.0, 450.0)));
+        for (from, to) in [
+            ("Gas: No", "Gas: Yes"),
+            ("Q1 RF only: True", "Q1 RF only: False"),
+            ("Q3 RF only: False", "Q3 RF only: True"),
+            ("Q1 RF only: True", "Q1 RF only: Unknown"),
+        ] {
+            assert!(full_scan_range(&text.replace(from, to)).is_none());
         }
         for missing in text.lines() {
             assert!(full_scan_range(&text.replace(missing, "")).is_none());
