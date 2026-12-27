@@ -46,6 +46,10 @@ scan:
    (first pass). If no exact match is found, accept any structurally valid GDH
    (second pass).
 
+TSQ 8000 Evo full-scan files have a schema with one field, too small for this
+search. The reader accepts it only as an exact, unique match for the
+`"Scan Has Saturated Peaks:"` Bool descriptor.
+
 ### 25.3 Common Fields
 
 The exact field set and order vary by instrument family and firmware version.
@@ -70,6 +74,7 @@ Representative fields:
 | `"Max. Ion Time (ms):"` | Float64 | Maximum allowed fill time |
 | `"Number of LM Found:"` | Int32 | Number of lock masses matched |
 | `"LM Correction (ppm):"` | Float64 | Applied lock-mass correction |
+| `"Scan Has Saturated Peaks:"` | Bool | Whether any peak in the scan saturated (TSQ 8000 Evo) |
 
 Older LTQ Orbitrap instruments prepend one or more empty-label `AsciiString`
 fields (containing `\t`-separated internal state) before the human-readable

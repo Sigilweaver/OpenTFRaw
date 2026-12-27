@@ -85,6 +85,9 @@ spectra and retention times across five sample groups and peak arrays from
 decoder tests use the public scan index and record boundaries as
 independent checks.
 
+The public descriptor and flag bytes described in CORPUS.md supply the
+expected saturation flags for the OpenTFRaw tests.
+
 ## Rust dependencies
 
 - [roxmltree](https://github.com/RazrFalcon/roxmltree) -- read-only parsing of

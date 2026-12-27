@@ -120,6 +120,9 @@ const EXTRA_FIELDS: &[(&str, Getter)] = &[
     ("opentfraw.micro_scan_count", |s| {
         param(s, |p| p.micro_scan_count())
     }),
+    ("opentfraw.has_saturated_peaks", |s| {
+        param(s, |p| p.has_saturated_peaks())
+    }),
     ("opentfraw.agc_enabled", |s| param(s, |p| p.agc_enabled())),
     ("opentfraw.agc_target", |s| param(s, |p| p.agc_target())),
     ("opentfraw.agc_fill", |s| param(s, |p| p.agc_fill())),
