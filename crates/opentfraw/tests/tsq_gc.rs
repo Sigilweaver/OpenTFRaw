@@ -8,6 +8,7 @@ use std::path::PathBuf;
 #[test]
 fn zenodo_6559101_full_scans_and_timed_srm() {
     let Some(dir) = std::env::var_os("OPENTFRAW_TSQ_GC").map(PathBuf::from) else {
+        eprintln!("skipping: set OPENTFRAW_TSQ_GC to the Zenodo directory");
         return;
     };
     let mut scans = 0;
@@ -74,6 +75,7 @@ fn zenodo_6559101_full_scans_and_timed_srm() {
 #[test]
 fn zenodo_6559101_rejects_bad_windows_events_and_parameter_records() {
     let Some(dir) = std::env::var_os("OPENTFRAW_TSQ_GC").map(PathBuf::from) else {
+        eprintln!("skipping: set OPENTFRAW_TSQ_GC to the Zenodo directory");
         return;
     };
     let bytes = std::fs::read(dir.join("211210 A2_FS.raw")).unwrap();
@@ -96,6 +98,7 @@ fn zenodo_6559101_rejects_bad_windows_events_and_parameter_records() {
 #[test]
 fn zenodo_6559101_requires_verified_scan_parameters() {
     let Some(dir) = std::env::var_os("OPENTFRAW_TSQ_GC").map(PathBuf::from) else {
+        eprintln!("skipping: set OPENTFRAW_TSQ_GC to the Zenodo directory");
         return;
     };
     let mut bytes = std::fs::read(dir.join("211210 A2_FS.raw")).unwrap();
