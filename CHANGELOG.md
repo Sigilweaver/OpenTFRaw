@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Read TSQ 8000 Evo v66 positive EI centroid full scans, including the
   single-Boolean scan-parameter schema. Timed SRM and unverified methods
   on this instrument return an explicit unsupported acquisition error.
+  Full scans require a verified schema and one Boolean per scan.
 
 ### Fixed
 
