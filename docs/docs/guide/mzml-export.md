@@ -83,8 +83,8 @@ string; the observed range is that of its peaks.
 Collision energy carries the unit the file states. A trailer label
 (`HCD Energy:` for normalized energy, `HCD Energy eV:` for electronvolts)
 states its own unit; the energy stored in the scan event has none, and takes
-the unit the embedded instrument method states (see the README, Known
-issues and gaps). A stepped energy writes every step. Each spectrum's
+the unit the embedded instrument method states (see [Known
+issues and gaps](https://github.com/Sigilweaver/OpenTFRaw/blob/main/KNOWN_ISSUES.md)). A stepped energy writes every step. Each spectrum's
 `opentfraw.collision_energy_source` userParam says which of `trailer_nce`,
 `trailer_ev`, `scan_event` or `srm_transition` the value came from. The
 in-source CID energy is not a collision energy of the precursor: it stays in

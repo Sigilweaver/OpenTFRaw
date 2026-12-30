@@ -47,8 +47,8 @@ Tested format versions: 63, 64 and 66, on files from LTQ ion traps
 through Orbitrap Astral and TSQ Altis. The reader also has code paths for
 versions 8, 47, 57, 60 and 62, but the public test corpus has no file of
 those versions, so they are untested. The
-[README](https://github.com/Sigilweaver/OpenTFRaw#known-issues-and-gaps)
-lists known issues and coverage gaps.
+[Known issues and gaps](https://github.com/Sigilweaver/OpenTFRaw/blob/main/KNOWN_ISSUES.md)
+lists what is wrong, missing or untested.
 
 ## Next steps
 

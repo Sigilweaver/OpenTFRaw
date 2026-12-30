@@ -54,7 +54,7 @@
 //!   (`FTMS {1;1}  + p ESI Full lock ms [60.00-1200.00]`, same URL as
 //!   above). A scan that reports zero matches renders no `lock`, including
 //!   one that keeps the previous scan's nonzero correction; whether such a
-//!   scan should render it is not settled (README, "Known issues and gaps").
+//!   scan should render it is not settled (see `KNOWN_ISSUES.md`).
 //!   The configured count (`Number of Lock Masses:`) alone
 //!   never renders `lock`.
 //! - Missing values fall back to `MS` for the analyzer, `+` for polarity and
