@@ -843,6 +843,12 @@ fn to_msc_record(
         }
         info
     });
+    // The scan index states the instrument's own total and base peak. On a
+    // scan exported as its profile curve they describe something else than
+    // the exported points, so they are marked as a separate measurement.
+    // Centroid scans stay unmarked: there the index must match the peaks.
+    let summary_basis = (scan_mode == Some(crate::ScanMode::Profile) && !mz.is_empty())
+        .then_some(msc::SummaryBasis::Instrument);
     let mut record = msc::SpectrumRecord::new(
         meta.index,
         meta.scan_number,
@@ -860,6 +866,7 @@ fn to_msc_record(
     // The scan index stores 0 for the base peak of a scan with no peaks.
     .with_base_peak_mz((!mz.is_empty()).then_some(meta.base_peak_mz))
     .with_base_peak_intensity((!mz.is_empty()).then_some(meta.base_peak_intensity))
+    .with_summary_basis(summary_basis)
     .with_low_mz(mz.first().copied())
     .with_high_mz(mz.last().copied())
     .with_ion_injection_time_ms(meta.ion_injection_time_ms)
@@ -1427,6 +1434,22 @@ mod tests {
         assert_eq!(rec.extra[UNPLACED_CHARGE_KEY], "3");
         let codes: Vec<&str> = rec.warnings.iter().map(|w| w.kind.code()).collect();
         assert_eq!(codes, [CHARGE_WITHOUT_SELECTED_MZ_CODE]);
+    }
+
+    #[test]
+    fn only_scans_exported_as_profile_mark_the_index_values_as_instrument() {
+        let mark = |mode, mz: Vec<f64>, intensity: Vec<f32>| {
+            let mut parts = parts_with_precursor(PrecursorInfo::default(), mz, intensity);
+            parts.3 = Some(mode);
+            to_msc_record(parts, Default::default()).summary_basis
+        };
+        let (centroid, profile) = (crate::ScanMode::Centroid, crate::ScanMode::Profile);
+        assert_eq!(
+            mark(profile, vec![100.0], vec![1.0]),
+            Some(msc::SummaryBasis::Instrument)
+        );
+        assert_eq!(mark(centroid, vec![100.0], vec![1.0]), None);
+        assert_eq!(mark(profile, vec![], vec![]), None);
     }
 
     #[test]

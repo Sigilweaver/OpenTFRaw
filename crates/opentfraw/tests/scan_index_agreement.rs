@@ -1,7 +1,8 @@
 //! Cross-check decoded centroids against the scan index on the CI fixture.
 //!
 //! For every scan, the most intense decoded peak must match the index's
-//! base-peak m/z and intensity, and no decoded peak may fall outside the
+//! base-peak m/z and intensity, the decoded peaks must sum to the index's
+//! total ion current, and no decoded peak may fall outside the
 //! index's scan window. The scan index and the peak stream are written
 //! independently by the instrument software, so agreement here is a strong
 //! end-to-end check of peak decoding. Profile m/z values, when present, must
@@ -20,6 +21,9 @@ use opentfraw::RawFileReader;
 /// Relative tolerance for the base-peak intensity (index stores f64, peaks
 /// store f32).
 const INTENSITY_REL_TOL: f64 = 1e-5;
+/// Relative tolerance for the total: a sum of many f32 peaks. The same as the
+/// openmassspec-core conformance harness.
+const TOTAL_REL_TOL: f64 = 1e-4;
 /// Absolute m/z tolerance for the base peak. The index base m/z can differ
 /// from the stored centroid by ~1e-4 on LTQ FT data.
 const MZ_TOL: f64 = 1e-3;
@@ -74,6 +78,16 @@ fn decoded_peaks_agree_with_scan_index() {
             failures.push(format!(
                 "scan {scan}: base intensity decoded {max_ab} vs index {}",
                 entry.base_intensity
+            ));
+        }
+        // The conformance harness does not compare the total of a scan
+        // exported as profile, so a misread total is caught here.
+        let total: f64 = peaks.iter().map(|p| f64::from(p.abundance)).sum();
+        let rel = (total - entry.total_current).abs() / entry.total_current.abs().max(1.0);
+        if rel > TOTAL_REL_TOL {
+            failures.push(format!(
+                "scan {scan}: total decoded {total} vs index {}",
+                entry.total_current
             ));
         }
         // Ties on intensity are possible; any tied peak may be the base peak.
