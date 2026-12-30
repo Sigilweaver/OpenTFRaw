@@ -31,7 +31,3 @@ path = "fuzz_targets/read_scan_peaks.rs"
 test = false
 doc = false
 bench = false
-
-# Temporary: remove once openmassspec-core 4.1 is published.
-[patch.crates-io]
-openmassspec-core = { git = "https://github.com/Sigilweaver/OpenMassSpecCore", branch = "feat/reported-totals" }
