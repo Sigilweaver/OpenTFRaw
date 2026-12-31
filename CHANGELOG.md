@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-31
+
 ### Added
 
 - Expose the recorded scan saturation flag as `ScanParams::has_saturated_peaks`
