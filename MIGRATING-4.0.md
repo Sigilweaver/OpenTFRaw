@@ -47,7 +47,7 @@ in OpenMassSpecCore; this page covers what callers of this crate edit.
   unit, whose m/z values are not ascending, or whose precursor names a scan
   that is not in the output. Pass `allow=["unknown_collision_energy_unit"]`
   (or `"dangling_precursor_ref"`) to write the first and last with a warning;
-  unsorted m/z has no `allow`. The README lists which files this affects.
+  unsorted m/z has no `allow`. `KNOWN_ISSUES.md` lists which files this affects.
 - The TSQ Vantage peak-count flags of 3.1.1 are Core warnings: a recovered scan
   has the warning `opentfraw.peak_count_recovered` and an unverified one
   `opentfraw.peak_count_unverified` (in `iter_records()` `warnings`, and

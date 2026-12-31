@@ -332,7 +332,7 @@ Evidence (PRIDE public files, every scan event of every corpus file read):
 
 The corpus has no ETD file in format versions 63 or 64, so byte 120 is not
 read there. The 38 corpus files whose scan events are misread (see the
-README's known issues) also show 1 at byte 120, mostly with byte 24 zero or
+known issues) also show 1 at byte 120, mostly with byte 24 zero or
 out of range. Requiring a named byte-24 code leaves 132 of their MSn scans
 decoded as ETD: 131 in PXD064117 and PXD067311, whose methods enable EThcD,
 and 1 in PXD039587, whose method declares only CID. The corpus files carry

@@ -13,13 +13,13 @@ Measured from the file headers:
   TSQ Altis and TSQ Quantum (the TSQ Vantage file).
 - Acquisition modes: DDA, DIA, PRM, SRM, ETD and EThcD; profile and
   centroid scans; positive polarity only. The MS3 acquisitions (PXD070648)
-  are all in files whose scan events are misread (see the README), so no
+  are all in files whose scan events are misread (see KNOWN_ISSUES.md), so no
   MS3 scan is decoded correctly yet.
 
 Multiple files per instrument are included to exercise parameter variation
 across real-world datasets. Instruments, versions and modes missing from
 the corpus are listed under "Acquisition modes not yet in corpus" below and
-in the README's known issues.
+in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Source: PRIDE Archive
 
@@ -132,11 +132,11 @@ LCQ-family file.
 | Orbitrap Fusion Lumos (DIA)      | DIA    | Multiple isolation windows per scan cycle              |
 | Orbitrap Fusion Lumos (MS3)      | MS3    | PXD070648; the MS2-MS3 files have misread scan events, |
 |                                  |        | the two `_a` files are EThcD MS2                       |
-| Orbitrap Fusion Lumos (EThcD)    | EThcD  | PXD064117; its scan events are misread (README)        |
+| Orbitrap Fusion Lumos (EThcD)    | EThcD  | PXD064117; its scan events are misread (KNOWN_ISSUES.md)        |
 | Orbitrap Eclipse (EThcD)         | EThcD  | Electron-transfer + supplemental HCD, two-clause filter|
 | Q Exactive Plus (DDA-2)          | DDA    | Second Q Exactive Plus vintage for regression          |
 | Orbitrap Fusion Lumos ("UVPD")   | EThcD  | PXD067311; despite the file names the methods enable  |
-|                                  |        | EThcD, not UVPD; scan events are misread (README)      |
+|                                  |        | EThcD, not UVPD; scan events are misread (KNOWN_ISSUES.md)      |
 | Q Exactive HF (DIA)              | DIA    | Fixed-window SWATH-like DIA on Q Exactive              |
 | Orbitrap Exploris 480 (DDA-2)    | DDA    | Second firmware vintage for regression                 |
 | TSQ Altis (SRM-2)                | SRM-2  | Second SRM file from a different dataset               |
