@@ -29,6 +29,36 @@ fn opentfraw_conformance() {
     eprintln!("opentfraw: {n} spectra passed conformance");
 }
 
+/// With profile curves exported, the index's total and base peak are marked as
+/// the instrument's own on profile scans only, and the run still conforms.
+#[test]
+fn profile_export_conforms_and_marks_only_profile_scans() {
+    use openmassspec_core::{ScanMode, SpectrumSource, SummaryBasis};
+
+    let Some(path) = common::fixture() else {
+        eprintln!("skipping: no Thermo fixture available");
+        return;
+    };
+    let raw = RawFileReader::open_path(&path).expect("open raw");
+    let mut source = BufReader::new(File::open(&path).expect("reopen raw"));
+    let mut src = OpenTfRawSource::new(&raw, &mut source, "x.raw", true);
+    assert_source_invariants(&mut src).expect("conformance with profiles");
+
+    let mut profile_scans = 0usize;
+    for record in src.iter_spectra() {
+        let record = record.expect("read scan");
+        let profile = record.scan_mode == Some(ScanMode::Profile) && !record.mz.is_empty();
+        profile_scans += usize::from(profile);
+        assert_eq!(
+            record.summary_basis,
+            profile.then_some(SummaryBasis::Instrument),
+            "{}",
+            record.native_id
+        );
+    }
+    assert!(profile_scans > 0, "the fixture has profile scans");
+}
+
 #[test]
 fn run_metadata_omits_acquisition_paths_by_default() {
     use openmassspec_core::SpectrumSource;

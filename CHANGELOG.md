@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On a scan exported as its profile curve, the total and base peak from the
+  scan index are marked as the instrument's own measurement
+  (`summary_basis`), because they do not describe the exported points. The
+  values are unchanged. The conformance harness and `vendor2mzml validate` no
+  longer fail profile files for that difference (#102).
 - Read complete UTF-16LE Text streams from embedded compound methods before
   falling back to a contiguous text fragment. This recovers the scan settings
   in TSQ 8000 Evo methods split across sectors.

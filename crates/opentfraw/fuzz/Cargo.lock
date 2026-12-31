@@ -113,9 +113,9 @@ dependencies = [
 
 [[package]]
 name = "openmassspec-core"
-version = "4.0.0"
+version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02d7ef176e333695889260a1e0ebb1d42a53c064aa92dffd59cbacba28a551af"
+checksum = "d3b9f6a646852a503bdeb8aa9457b7d1246dca17c118fe5530a78cea1d14a3ea"
 dependencies = [
  "flate2",
  "serde",

@@ -16,7 +16,7 @@ categories = ["parser-implementations", "science"]
 
 [workspace.dependencies]
 opentfraw = { path = "crates/opentfraw" }
-openmassspec-core = "4.0.0"
+openmassspec-core = "4.1.0"
 pyo3 = { version = "0.29", features = ["extension-module", "abi3-py310"] }
 numpy = "0.29"
 
